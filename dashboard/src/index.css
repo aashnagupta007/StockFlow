@@ -842,5 +842,7 @@ hr {
   background-color: rgb(212, 212, 212);
 }
 
-
-
+.item-info span:nth-child(3) {
+  color: #000;
+  font-weight: 400;
+}
