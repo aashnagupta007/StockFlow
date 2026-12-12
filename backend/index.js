@@ -2,6 +2,8 @@ require("dotenv").config();
 
 const express = require("express");
 const mongoose = require("mongoose");
+const bodyParser = require("body-parser");
+const cors = require("cors");
 
 const {HoldingModel} = require("./model/HoldingModel");
 const {OrderModel} = require("./model/OrderModel");
@@ -10,6 +12,9 @@ const {PositionModel} = require("./model/PositionModel");
 const PORT = process.env.PORT || 8080;
 const url = process.env.ATLASDB_URL;
 const app = express();
+
+app.use(cors());
+app.use(bodyParser.json());
 
 /*
 app.get("/addHoldings", async(req, res)=> {
@@ -183,6 +188,16 @@ app.get("/addPositions", async(req, res)=> {
     res.send("Positions added");
 });
 */
+
+app.get("/allHoldings", async(req, res)=> {
+    let allHoldings = await HoldingModel.find({});
+    res.json(allHoldings);
+});
+
+app.get("/allPositions", async(req, res)=> {
+    let allPositions = await PositionModel.find({});
+    res.json(allPositions);
+});
 
 async function main(){
     try{
