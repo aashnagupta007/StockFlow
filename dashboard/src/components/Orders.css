@@ -1,0 +1,88 @@
+
+.orders {
+  padding: 40px 60px;
+  min-height: 70vh;
+  background-color: #fff;
+}
+
+.no-orders {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 100px 20px;
+  gap: 15px;
+}
+
+.no-orders p {
+  font-size: 18px;
+  color: #666;
+}
+
+.no-orders .btn {
+  padding: 10px 25px;
+  background-color: #387ed1;
+  color: white;
+  text-decoration: none;
+  border-radius: 4px;
+}
+
+.no-orders .btn:hover {
+  background-color: #222;
+}
+
+.orders-table h3 {
+  font-size: 22px;
+  font-weight: 500;
+  margin-bottom: 25px;
+  color: #444;
+}
+
+.orders-table table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.orders-table th {
+  color: #888;
+  font-weight: 500;
+  font-size: 14px;
+  padding: 15px;
+  border-bottom: 1px solid #ddd;
+}
+
+.orders-table td {
+  padding: 16px 15px;
+  font-size: 15px;
+  color: #444;
+  border-bottom: 1px solid #eee;
+}
+
+.orders-table tbody tr:hover {
+  background-color: #fafafa;
+}
+
+.orders-table .profit {
+  color: #4caf50;
+  font-weight: 500;
+}
+
+.orders-table .loss {
+  color: #df514c;
+  font-weight: 500;
+}
+
+@media (max-width: 600px) {
+  .orders {
+    padding: 25px 15px;
+  }
+
+  .orders-table {
+    overflow-x: auto;
+  }
+
+  .orders-table table {
+    min-width: 450px;
+  }
+}

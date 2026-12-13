@@ -23,22 +23,22 @@ function WatchListItem({stock}) {
           <span className='price'>{stock.price}</span>
         </div>
       </div>
-      {showActions && <WatchListActions uid={stock.name}/>}
+      {showActions && <WatchListActions uid={stock.name} price={stock.price}/>}
     </li>
   )
 }
 
-const WatchListActions = ({uid})=> {
-  const { openBuyWindow } = useContext(GeneralContext);
-  
+const WatchListActions = ({uid, price})=> {
+  const { openBuyWindow, openSellWindow } = useContext(GeneralContext);
+
   return(
     <span className="actions">
       <span>
         <Tooltip title="Buy (B)" placement="top" arrow TransitionComponent={Grow}>
-          <button className="buy" onClick={() => openBuyWindow(uid)}>Buy</button>
+          <button className="buy" onClick={() => openBuyWindow(uid, price)}>Buy</button>
         </Tooltip>
         <Tooltip title="Sell (S)" placement="top" arrow TransitionComponent={Grow}>
-          <button className="sell">Sell</button>
+          <button className="sell" onClick={() => openSellWindow(uid, price)}>Sell</button>
         </Tooltip>
         <Tooltip title="Chart (C)" placement="top" arrow TransitionComponent={Grow}>
           <button className="action">

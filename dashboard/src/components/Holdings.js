@@ -6,10 +6,25 @@ import axios from "axios";
 const Holdings = () => {
   const [allHoldings, setAllHoldings] = useState([]);
   useEffect(()=> {
-    axios.get("http://localhost:8080/allHoldings")
-    .then((res)=> {
-      setAllHoldings(res.data);
-    });
+    const fetchHoldings = async () => {
+        try {
+            const res = await axios.get(
+                "http://localhost:8080/allHoldings"
+            );
+
+            setAllHoldings(res.data);
+        } catch (error) {
+            console.log(error);
+        }
+    };
+
+    fetchHoldings();
+
+    window.addEventListener("holdingsUpdated", fetchHoldings);
+
+    return () => {
+        window.removeEventListener("holdingsUpdated", fetchHoldings);
+    };
   }, [])
 
   return (

@@ -2,19 +2,38 @@ import React from "react";
 import { useState, useContext } from "react";
 import axios from "axios";
 import GeneralContext from "./GeneralContext";
-import "./BuyActionWindow.css";
+import "./ActionWindow.css";
 
-const BuyActionWindow = ({ uid })=> {
+const BuyActionWindow = ({ uid, price })=> {
+  const [stockQuantity, setStockQuantity] = useState("1");
   const { closeBuyWindow } = useContext(GeneralContext);
-  const [stockQuantity, setStockQuantity] = useState(1);
-  const [stockPrice, setStockPrice] = useState(0.0);
+
+  const totalPrice = stockQuantity * price;
 
   const handleBuyClick = () => {
+    axios.post("http://localhost:8080/placeOrder", {
+      name: uid,
+      qty: stockQuantity,
+      price: price,
+      mode: "BUY",
+    });
+
+    window.dispatchEvent(new Event("holdingsUpdated"));
     closeBuyWindow();
   };
 
   const handleCancelClick = () => {
     closeBuyWindow();
+  };
+
+  const handleQuantityChange = (e) => {
+    const value = e.target.value;
+
+    if (value === "") {
+      setStockQuantity("");
+    } else if (/^[1-9]\d*$/.test(value)) {
+      setStockQuantity(Number(value));
+    }
   };
 
   return (
@@ -27,7 +46,9 @@ const BuyActionWindow = ({ uid })=> {
               type="number"
               name="qty"
               id="qty"
-              onChange={(e) => setStockQuantity(e.target.value)}
+              min="1"
+              step="1"
+              onChange={handleQuantityChange}
               value={stockQuantity}
             />
           </fieldset>
@@ -38,15 +59,18 @@ const BuyActionWindow = ({ uid })=> {
               name="price"
               id="price"
               step="0.05"
-              onChange={(e) => setStockPrice(e.target.value)}
-              value={stockPrice}
+              value={price}
+              readOnly
             />
           </fieldset>
+        </div>
+        <div className="options">
+          <span>Total: ₹{totalPrice.toFixed(2)}</span>
         </div>
       </div>
 
       <div className="buttons">
-        <span>Margin required ₹140.65</span>
+        <span>Margin required ₹{totalPrice.toFixed(2)}</span>
         <div>
           <button className="btn btn-blue" onClick={handleBuyClick}>
             Buy

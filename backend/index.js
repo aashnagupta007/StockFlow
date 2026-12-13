@@ -199,6 +199,121 @@ app.get("/allPositions", async(req, res)=> {
     res.json(allPositions);
 });
 
+app.post("/placeOrder", async (req, res) => {
+    try {
+        const { name, qty, price, mode } = req.body;
+
+        // Validate order details
+        if (
+            !name ||
+            !Number.isSafeInteger(Number(qty)) ||
+            Number(qty) <= 0 ||
+            !Number.isFinite(Number(price)) ||
+            Number(price) <= 0 ||
+            !["BUY", "SELL"].includes(mode)
+        ) {
+            return res.status(400).json({
+                message: "Invalid order details",
+            });
+        }
+
+        const quantity = Number(qty);
+        const stockPrice = Number(price);
+
+        // Find existing holding
+        let holding = await HoldingModel.findOne({ name });
+
+        // BUY LOGIC
+        if (mode === "BUY") {
+
+            if (holding) {
+                // Calculate new average price
+                const totalQty = holding.qty + quantity;
+
+                const newAvg =
+                    (holding.avg * holding.qty +
+                    stockPrice * quantity) / totalQty;
+
+                holding.qty = totalQty;
+                holding.avg = newAvg;
+                holding.price = stockPrice;
+
+                await holding.save();
+
+            } else {
+                // Create new holding
+                const newHolding = new HoldingModel({
+                    name: name,
+                    qty: quantity,
+                    avg: stockPrice,
+                    price: stockPrice,
+                    net: "0%",
+                    day: "0%",
+                });
+
+                await newHolding.save();
+            }
+        }
+
+        // SELL LOGIC
+        else if (mode === "SELL") {
+
+            // Check whether stock exists
+            if (!holding) {
+                return res.status(400).json({
+                    message: "You don't own this stock",
+                });
+            }
+
+            // Check available quantity
+            if (holding.qty < quantity) {
+                return res.status(400).json({
+                    message: "Insufficient quantity",
+                });
+            }
+
+            holding.qty -= quantity;
+            holding.price = stockPrice;
+
+            // Delete holding if all shares are sold
+            if (holding.qty === 0) {
+                await HoldingModel.deleteOne({
+                    _id: holding._id,
+                });
+            } else {
+                await holding.save();
+            }
+        }
+
+        // Save order history
+        const newOrder = new OrderModel({
+            name,
+            qty: quantity,
+            price: stockPrice,
+            mode,
+        });
+
+        await newOrder.save();
+
+        return res.status(201).json({
+            message: `${mode} order placed successfully`,
+            order: newOrder,
+        });
+
+    } catch (error) {
+        console.log(error);
+
+        return res.status(500).json({
+            message: "Something went wrong",
+        });
+    }
+});
+
+app.get("/allOrders", async (req, res) => {
+    let allOrders = await OrderModel.find({});
+    res.json(allOrders);
+});
+
 async function main(){
     try{
         await mongoose.connect(process.env.ATLASDB_URL);

@@ -260,3 +260,7 @@
     padding: 9px 14px;
   }
 }
+
+#sell-window .btn-blue {
+  background: #df514c;
+}
