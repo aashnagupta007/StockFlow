@@ -1,6 +1,8 @@
 import React, {useState} from 'react'
-import {Tooltip, Grow} from '@mui/material';
-import {KeyboardArrowDown, KeyboardArrowUp, BarChartOutlined, MoreHoriz} from '@mui/icons-material';
+import { useContext } from "react";
+import GeneralContext from "./GeneralContext";
+import { Tooltip, Grow } from '@mui/material';
+import { KeyboardArrowDown, KeyboardArrowUp, BarChartOutlined, MoreHoriz } from '@mui/icons-material';
 
 function WatchListItem({stock}) {
     const [showActions, setShowActions] = useState(false);
@@ -27,11 +29,13 @@ function WatchListItem({stock}) {
 }
 
 const WatchListActions = ({uid})=> {
+  const { openBuyWindow } = useContext(GeneralContext);
+  
   return(
     <span className="actions">
       <span>
         <Tooltip title="Buy (B)" placement="top" arrow TransitionComponent={Grow}>
-          <button className="buy">Buy</button>
+          <button className="buy" onClick={() => openBuyWindow(uid)}>Buy</button>
         </Tooltip>
         <Tooltip title="Sell (S)" placement="top" arrow TransitionComponent={Grow}>
           <button className="sell">Sell</button>
