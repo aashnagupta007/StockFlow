@@ -13,8 +13,19 @@ const PORT = process.env.PORT || 8080;
 const url = process.env.ATLASDB_URL;
 const app = express();
 
-app.use(cors());
+//Implementing JWT authentication
+const User = require("./model/UserModel");
+const cookieParser = require("cookie-parser");
+const authRoute = require("./routes/AuthRoute");
+const { authMiddleware } = require("./middlewares/AuthMiddleware");
+
+app.use(cors({
+    origin: "http://localhost:3000",
+    credentials: true,
+}));
 app.use(bodyParser.json());
+app.use(cookieParser());
+app.use("/", authRoute);
 
 /*
 app.get("/addHoldings", async(req, res)=> {
@@ -189,17 +200,17 @@ app.get("/addPositions", async(req, res)=> {
 });
 */
 
-app.get("/allHoldings", async(req, res)=> {
+app.get("/allHoldings", authMiddleware, async(req, res)=> {
     let allHoldings = await HoldingModel.find({});
     res.json(allHoldings);
 });
 
-app.get("/allPositions", async(req, res)=> {
+app.get("/allPositions", authMiddleware, async(req, res)=> {
     let allPositions = await PositionModel.find({});
     res.json(allPositions);
 });
 
-app.post("/placeOrder", async (req, res) => {
+app.post("/placeOrder", authMiddleware, async (req, res) => {
     try {
         const { name, qty, price, mode } = req.body;
 
@@ -309,7 +320,7 @@ app.post("/placeOrder", async (req, res) => {
     }
 });
 
-app.get("/allOrders", async (req, res) => {
+app.get("/allOrders", authMiddleware, async (req, res) => {
     let allOrders = await OrderModel.find({});
     res.json(allOrders);
 });
