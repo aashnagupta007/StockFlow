@@ -10,7 +10,10 @@ module.exports.Signup = async (req, res) => {
     const existingUser = await User.findOne({ username });
 
     if (existingUser) {
-      return res.json({ message: "User already exists" });
+      return res.json({ 
+        success: false,
+        message: "User already exists" 
+      });
     }
 
     const user = await User.create({ username, password });

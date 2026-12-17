@@ -41,6 +41,12 @@ const Signup = () => {
       const { success, message } = data;
       if (success) {
         handleSuccess(message);
+
+        setInputValue({
+            username: "",
+            password: "",
+        });
+
         setTimeout(() => {
           navigate("/");
         }, 1000);
@@ -48,13 +54,9 @@ const Signup = () => {
         handleError(message);
       }
     } catch (error) {
-      console.log(error);
+        const message = error.response?.data?.message || "Something went wrong";
+        handleError(message);
     }
-    setInputValue({
-      ...inputValue,
-      password: "",
-      username: "",
-    });
   };
 
   return (
