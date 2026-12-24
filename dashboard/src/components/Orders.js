@@ -9,9 +9,14 @@ const Orders = () => {
 
   useEffect(() => {
     const fetchOrders = () => {
-      axios.get("http://localhost:8080/allOrders")
-        .then((res) => setAllOrders(res.data))
-        .catch((err) => console.log(err));
+      axios.get(
+        "http://localhost:8080/allOrders",
+        {
+          withCredentials: true
+        }
+      )
+      .then((res) => setAllOrders(res.data))
+      .catch((err) => console.log(err));
     };
 
     fetchOrders();

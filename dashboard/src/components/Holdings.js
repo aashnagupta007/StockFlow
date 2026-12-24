@@ -9,8 +9,11 @@ const Holdings = () => {
     const fetchHoldings = async () => {
         try {
             const res = await axios.get(
-                "http://localhost:8080/allHoldings"
-            );
+                "http://localhost:8080/allHoldings",
+                {
+                  withCredentials: true
+                }
+            )
 
             setAllHoldings(res.data);
         } catch (error) {
