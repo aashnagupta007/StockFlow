@@ -1,4 +1,3 @@
-
 import React, { useState, useContext } from "react";
 import axios from "axios";
 import GeneralContext from "./GeneralContext";
@@ -17,12 +16,18 @@ const SellActionWindow = ({ uid, price }) => {
     }
 
     try {
-      await axios.post("http://localhost:8080/placeOrder", {
-        name: uid,
-        qty: Number(stockQuantity),
-        price: price,
-        mode: "SELL",
-      });
+      await axios.post(
+        "http://localhost:8080/placeOrder", 
+        {
+          name: uid,
+          qty: Number(stockQuantity),
+          price: price,
+          mode: "SELL",
+        },
+        {
+          withCredentials: true
+        }
+      );
 
       window.dispatchEvent(new Event("holdingsUpdated"));
       closeSellWindow();

@@ -10,9 +10,9 @@ const BuyActionWindow = ({ uid, price })=> {
 
   const totalPrice = stockQuantity * price;
 
-  const handleBuyClick = () => {
+  const handleBuyClick = async() => {
     try{
-      axios.post("http://localhost:8080/placeOrder", 
+      await axios.post("http://localhost:8080/placeOrder", 
         {
           name: uid,
           qty: stockQuantity,
@@ -27,7 +27,7 @@ const BuyActionWindow = ({ uid, price })=> {
       window.dispatchEvent(new Event("holdingsUpdated"));
       closeBuyWindow();
     } catch (err) {
-      console.log("Buy order failed:", err.response?.data || err.message);
+      alert(err.response?.data?.message || "Buy order failed");
     }
   };
 

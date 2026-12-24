@@ -8,6 +8,7 @@ const cors = require("cors");
 const {HoldingModel} = require("./model/HoldingModel");
 const {OrderModel} = require("./model/OrderModel");
 const {PositionModel} = require("./model/PositionModel");
+const {FundsModel} = require("./model/FundsModel");
 
 const PORT = process.env.PORT || 8080;
 const url = process.env.ATLASDB_URL;
@@ -201,16 +202,22 @@ app.get("/addPositions", async(req, res)=> {
 */
 
 app.get("/allHoldings", authMiddleware, async(req, res)=> {
-    let allHoldings = await HoldingModel.find({});
+    let allHoldings = await HoldingModel.find({
+        userId: req.user
+    });
     res.json(allHoldings);
 });
 
 app.get("/allPositions", authMiddleware, async(req, res)=> {
-    let allPositions = await PositionModel.find({});
+    let allPositions = await PositionModel.find({
+        userId: req.user
+    });
     res.json(allPositions);
 });
 
 app.post("/placeOrder", authMiddleware, async (req, res) => {
+    const session = await mongoose.startSession();
+
     try {
         const { name, qty, price, mode } = req.body;
 
@@ -230,81 +237,161 @@ app.post("/placeOrder", authMiddleware, async (req, res) => {
 
         const quantity = Number(qty);
         const stockPrice = Number(price);
+        const totalAmount = quantity * stockPrice;
 
-        // Find existing holding
-        let holding = await HoldingModel.findOne({ name });
+        if (!Number.isFinite(totalAmount)) {
+            return res.status(400).json({
+                message: "Invalid transaction amount",
+            });
+        }
 
-        // BUY LOGIC
-        if (mode === "BUY") {
+        let newOrder;
 
-            if (holding) {
-                // Calculate new average price
-                const totalQty = holding.qty + quantity;
+        await session.withTransaction(async () => {
 
-                const newAvg =
-                    (holding.avg * holding.qty +
-                    stockPrice * quantity) / totalQty;
+            // Find user's funds
+            const funds = await FundsModel.findOne({
+                userId: req.user
+            }).session(session);
 
-                holding.qty = totalQty;
-                holding.avg = newAvg;
+            if (!funds) {
+                throw new Error("Funds account not found");
+            }
+
+            // Find existing holding
+            let holding = await HoldingModel.findOne({
+                name,
+                userId: req.user
+            }).session(session);
+
+            // BUY LOGIC
+            if (mode === "BUY") {
+
+                // Available cash is the remaining balance
+                const availableCash = funds.balance;
+
+                if (availableCash < totalAmount) {
+                    throw new Error("Insufficient available cash");
+                }
+
+                // Deduct funds
+                funds.balance -= totalAmount;
+                await funds.save({ session });
+
+                if (holding) {
+                    const totalQty = holding.qty + quantity;
+
+                    const newAvg =
+                        (holding.avg * holding.qty +
+                        stockPrice * quantity) / totalQty;
+
+                    holding.qty = totalQty;
+                    holding.avg = newAvg;
+                    holding.price = stockPrice;
+
+                    await holding.save({ session });
+
+                } else {
+                    const newHolding = new HoldingModel({
+                        name,
+                        qty: quantity,
+                        avg: stockPrice,
+                        price: stockPrice,
+                        net: "0%",
+                        day: "0%",
+                        userId: req.user
+                    });
+
+                    await newHolding.save({ session });
+                }
+            }
+
+            // SELL LOGIC
+            else if (mode === "SELL") {
+
+                if (!holding) {
+                    throw new Error("You don't own this stock");
+                }
+
+                if (holding.qty < quantity) {
+                    throw new Error("Insufficient quantity");
+                }
+
+                holding.qty -= quantity;
                 holding.price = stockPrice;
 
-                await holding.save();
+                // Delete holding if all shares are sold
+                if (holding.qty === 0) {
+                    await HoldingModel.deleteOne({
+                        _id: holding._id,
+                        userId: req.user
+                    }).session(session);
 
-            } else {
-                // Create new holding
-                const newHolding = new HoldingModel({
-                    name: name,
-                    qty: quantity,
-                    avg: stockPrice,
-                    price: stockPrice,
-                    net: "0%",
-                    day: "0%",
-                });
+                } else {
+                    await holding.save({ session });
+                }
 
-                await newHolding.save();
-            }
-        }
-
-        // SELL LOGIC
-        else if (mode === "SELL") {
-
-            // Check whether stock exists
-            if (!holding) {
-                return res.status(400).json({
-                    message: "You don't own this stock",
-                });
+                // Credit funds
+                funds.balance += totalAmount;
+                await funds.save({ session });
             }
 
-            // Check available quantity
-            if (holding.qty < quantity) {
-                return res.status(400).json({
-                    message: "Insufficient quantity",
-                });
+            // Update positions
+            let position = await PositionModel.findOne({
+                name,
+                userId: req.user
+            }).session(session);
+
+            if (mode === "BUY") {
+                if (position) {
+                    const totalQty = position.qty + quantity;
+
+                    position.avg =
+                        (position.avg * position.qty + stockPrice * quantity) / totalQty;
+
+                    position.qty = totalQty;
+                    position.price = stockPrice;
+                } else {
+                    position = new PositionModel({
+                        product: "CNC",
+                        name,
+                        qty: quantity,
+                        avg: stockPrice,
+                        price: stockPrice,
+                        net: "0%",
+                        day: "0%",
+                        isLoss: false,
+                        userId: req.user
+                    });
+                }
+
+                await position.save({ session });
+
+            } else if (mode === "SELL") {
+                position.qty -= quantity;
+                position.price = stockPrice;
+
+                if (position.qty === 0) {
+                    await PositionModel.deleteOne({
+                        _id: position._id,
+                        userId: req.user
+                    }).session(session);
+                } else {
+                    await position.save({ session });
+                }
             }
 
-            holding.qty -= quantity;
-            holding.price = stockPrice;
+            // Save order history
+            newOrder = new OrderModel({
+                name,
+                qty: quantity,
+                price: stockPrice,
+                mode,
+                userId: req.user
+            });
 
-            // Delete holding if all shares are sold
-            if (holding.qty === 0) {
-                await HoldingModel.deleteOne({
-                    _id: holding._id,
-                });
-            } else {
-                await holding.save();
-            }
-        }
-
-        // Save order history
-        const newOrder = new OrderModel({
-            name,
-            qty: quantity,
-            price: stockPrice,
-            mode,
+            await newOrder.save({ session });
         });
-
-        await newOrder.save();
 
         return res.status(201).json({
             message: `${mode} order placed successfully`,
@@ -314,15 +401,149 @@ app.post("/placeOrder", authMiddleware, async (req, res) => {
     } catch (error) {
         console.log(error);
 
-        return res.status(500).json({
-            message: "Something went wrong",
+        const statusCode =
+            error.message === "Insufficient available cash" ||
+            error.message === "Insufficient quantity" ||
+            error.message === "You don't own this stock"
+                ? 400
+                : 500;
+
+        return res.status(statusCode).json({
+            message: error.message || "Something went wrong",
         });
+
+    } finally {
+        await session.endSession();
     }
 });
 
 app.get("/allOrders", authMiddleware, async (req, res) => {
-    let allOrders = await OrderModel.find({});
+    let allOrders = await OrderModel.find({
+        userId: req.user
+    });
     res.json(allOrders);
+});
+
+
+app.get("/funds", authMiddleware, async (req, res) => {
+    try {
+        let funds = await FundsModel.findOne({
+            userId: req.user
+        });
+
+        // Create funds document for new users
+        if (!funds) {
+            funds = new FundsModel({
+                userId: req.user,
+                balance: 0
+            });
+
+            await funds.save();
+        }
+
+        // Fetch logged-in user's holdings
+        const holdings = await HoldingModel.find({
+            userId: req.user
+        });
+
+        // Calculate used margin
+        const usedMargin = holdings.reduce((total, holding) => {
+            return total + (holding.qty * holding.avg);
+        }, 0);
+
+        // Available cash is remaining balance
+        const availableMargin = funds.balance;
+        const availableCash = funds.balance;
+
+        res.json({
+            balance: funds.balance,
+            usedMargin,
+            availableMargin,
+            availableCash
+        });
+
+    } catch (error) {
+        console.log(error);
+
+        res.status(500).json({
+            message: "Something went wrong"
+        });
+    }
+});
+
+app.post("/addFunds", authMiddleware, async (req, res) => {
+    try {
+        const amount = Number(req.body.amount);
+
+        if (!Number.isFinite(amount) || amount <= 0) {
+            return res.status(400).json({
+                message: "Invalid amount"
+            });
+        }
+
+        let funds = await FundsModel.findOne({
+            userId: req.user
+        });
+
+        if (!funds) {
+            funds = new FundsModel({
+                userId: req.user,
+                balance: 0
+            });
+        }
+
+        funds.balance += amount;
+        await funds.save();
+
+        res.json({
+            message: "Funds added successfully",
+            balance: funds.balance
+        });
+
+    } catch (error) {
+        console.log(error);
+
+        res.status(500).json({
+            message: "Something went wrong"
+        });
+    }
+});
+
+app.post("/withdrawFunds", authMiddleware, async (req, res) => {
+    try {
+        const amount = Number(req.body.amount);
+
+        if (!Number.isFinite(amount) || amount <= 0) {
+            return res.status(400).json({
+                message: "Invalid amount"
+            });
+        }
+
+        let funds = await FundsModel.findOne({
+            userId: req.user
+        });
+
+        if (!funds || funds.balance < amount) {
+            return res.status(400).json({
+                message: "Insufficient funds"
+            });
+        }
+
+        funds.balance -= amount;
+        await funds.save();
+
+        res.json({
+            message: "Funds withdrawn successfully",
+            balance: funds.balance
+        });
+
+    } catch (error) {
+        console.log(error);
+
+        res.status(500).json({
+            message: "Something went wrong"
+        });
+    }
 });
 
 async function main(){
