@@ -1,10 +1,71 @@
-import React, {useState} from "react";
+import React, {useState, useEffect} from "react";
+import axios from "axios";
 import {watchlist} from '../data/data';
 import WatchListItem from "./WatchListItem";
 import { PieChart } from "./PieChart";
 
 const WatchList = () => {
-  const labels = watchlist.map((subarray)=> subarray["name"]);
+  const [watchlistData, setWatchlistData] = useState(watchlist);
+
+  const stockSymbols = {
+    INFY: "INFY.NS",
+    ONGC: "ONGC.NS",
+    TCS: "TCS.NS",
+    KPITTECH: "KPITTECH.NS",
+    QUICKHEAL: "QUICKHEAL.NS",
+    WIPRO: "WIPRO.NS",
+    "M&M": "M&M.NS",
+    RELIANCE: "RELIANCE.NS",
+    HUL: "HINDUNILVR.NS"
+  };
+
+  useEffect(() => {
+    const fetchStockPrices = async () => {
+      try {
+        const symbols = watchlist.map(
+          (stock) => stockSymbols[stock.name]
+        );
+
+        const response = await axios.post(
+          "http://localhost:8080/api/stocks/quotes",
+          { symbols }
+        );
+
+        setWatchlistData((prevWatchlist) =>
+          prevWatchlist.map((stock) => {
+            const symbol = stockSymbols[stock.name];
+
+            const quote = response.data.find(
+              (item) => item.symbol === symbol
+            );
+
+            if (!quote || quote.price == null) {
+              return stock;
+            }
+
+            return {
+              ...stock,
+              price: quote.price,
+              percent: `${quote.changePercent.toFixed(2)}%`,
+              isDown: quote.changePercent < 0
+            };
+          })
+        );
+
+      } catch (error) {
+        console.log("Error fetching stock prices:", error);
+      }
+    };
+
+    fetchStockPrices();
+
+    const interval = setInterval(fetchStockPrices, 300000);
+
+    return () => clearInterval(interval);
+
+  }, []);
+
+  const labels = watchlistData.map((stock)=> stock.name);
   const colorPalette = [
     "#6366F1", "#06B6D4", "#10B981", "#F59E0B", "#EC4899",
     "#8B5CF6", "#14B8A6", "#F97316", "#3B82F6", "#84CC16",
@@ -18,7 +79,7 @@ const WatchList = () => {
     datasets: [
       {
         label: 'Price',
-        data: watchlist.map((stock)=> stock.price),
+        data: watchlistData.map((stock)=> stock.price),
         /* backgroundColor: [
           'rgba(255, 99, 132, 0.2)',
           'rgba(54, 162, 235, 0.2)',
@@ -51,7 +112,7 @@ const WatchList = () => {
 
   //Search
   const [searchText, setSearchText] = useState("");
-  const filteredWatchlist = watchlist.filter((stock) =>
+  const filteredWatchlist = watchlistData.filter((stock) =>
     stock.name.toLowerCase().includes(searchText.toLowerCase())
   );
 

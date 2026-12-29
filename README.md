@@ -4,3 +4,6 @@ https://www.freecodecamp.org/news/how-to-secure-your-mern-stack-application/#hea
 
 Chart.js
 https://react-chartjs-2.js.org/
+
+Upstox API
+https://www.npmjs.com/package/yahoo-finance2

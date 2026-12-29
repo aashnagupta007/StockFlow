@@ -13,6 +13,7 @@ const {FundsModel} = require("./model/FundsModel");
 const PORT = process.env.PORT || 8080;
 const url = process.env.ATLASDB_URL;
 const app = express();
+const stockRoute = require("./routes/StockRoute");
 
 //Implementing JWT authentication
 const User = require("./model/UserModel");
@@ -200,6 +201,8 @@ app.get("/addPositions", async(req, res)=> {
     res.send("Positions added");
 });
 */
+
+app.use("/api/stocks", stockRoute);
 
 app.get("/allHoldings", authMiddleware, async(req, res)=> {
     let allHoldings = await HoldingModel.find({

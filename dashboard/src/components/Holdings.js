@@ -22,12 +22,63 @@ const Holdings = () => {
         }
     };
 
-    fetchHoldings();
+    const fetchPrices = async () => {
+        try {
+            const res = await axios.get(
+                "http://localhost:8080/api/stocks/holdings-quotes",
+                {
+                    withCredentials: true
+                }
+            );
 
-    window.addEventListener("holdingsUpdated", fetchHoldings);
+            setAllHoldings((prevHoldings) =>
+                prevHoldings.map((stock) => {
+                    const symbol = stock.name === "HUL"
+                        ? "HINDUNILVR.NS"
+                        : `${stock.name}.NS`;
+
+                    const quote = res.data.find(
+                        (item) => item.symbol === symbol
+                    );
+
+                    if (!quote || quote.error || quote.price == null) {
+                        return stock;
+                    }
+
+                    const netChange =
+                        ((quote.price - stock.avg) / stock.avg) * 100;
+
+                    return {
+                        ...stock,
+                        price: quote.price,
+                        net: `${netChange.toFixed(2)}%`,
+                        day: `${quote.changePercent >= 0 ? "+" : ""}${quote.changePercent.toFixed(2)}%`,
+                        isLoss: quote.changePercent < 0
+                    };
+                })
+            );
+
+        } catch (error) {
+            console.log(error);
+        }
+    };
+
+    const loadData = async () => {
+        await fetchHoldings();
+        await fetchPrices();
+    };
+
+    loadData();
+
+    const interval = setInterval(() => {
+        fetchPrices();
+    }, 300000);
+
+    window.addEventListener("holdingsUpdated", loadData);
 
     return () => {
-        window.removeEventListener("holdingsUpdated", fetchHoldings);
+        clearInterval(interval);
+        window.removeEventListener("holdingsUpdated", loadData);
     };
   }, [])
 
@@ -43,6 +94,22 @@ const Holdings = () => {
       },
     ]
   }
+
+  const totalInvestment = allHoldings.reduce(
+      (total, stock) => total + stock.avg * stock.qty,
+      0
+  );
+
+  const currentValue = allHoldings.reduce(
+      (total, stock) => total + stock.price * stock.qty,
+      0
+  );
+
+  const totalPnL = currentValue - totalInvestment;
+
+  const pnlPercent = totalInvestment > 0
+      ? (totalPnL / totalInvestment) * 100
+      : 0;
 
   return (
     <>
@@ -63,7 +130,8 @@ const Holdings = () => {
 
           {allHoldings.map((stock, index)=> {
             const curValue = stock.price * stock.qty;
-            const isProfit = curValue - stock.avg * stock.qty >= 0.0;
+            const profitLoss = curValue - stock.avg * stock.qty;
+            const isProfit = profitLoss >= 0;
             const profClass = isProfit ? "profit" : "loss";
             const dayClass = stock.isLoss ? "loss" : "profit";
 
@@ -74,7 +142,7 @@ const Holdings = () => {
                 <td>{stock.avg.toFixed(2)}</td>
                 <td>{stock.price.toFixed(2)}</td>
                 <td>{curValue.toFixed(2)}</td>
-                <td className={profClass}>{(curValue - stock.avg * stock.qty).toFixed(2)}</td>
+                <td className={profClass}>{profitLoss.toFixed(2)}</td>
                 <td className={profClass}>{stock.net}</td>
                 <td className={dayClass}>{stock.day}</td>
               </tr>
@@ -86,18 +154,20 @@ const Holdings = () => {
       <div className="row">
         <div className="col">
           <h5>
-            29,875.<span>55</span>{" "}
+            {totalInvestment.toFixed(2)}
           </h5>
           <p>Total investment</p>
         </div>
         <div className="col">
           <h5>
-            31,428.<span>95</span>{" "}
+            {currentValue.toFixed(2)}
           </h5>
           <p>Current value</p>
         </div>
         <div className="col">
-          <h5>1,553.40 (+5.20%)</h5>
+          <h5 className={totalPnL >= 0 ? "profit" : "loss"}>
+            {totalPnL.toFixed(2)} ({pnlPercent.toFixed(2)}%)
+          </h5>
           <p>P&L</p>
         </div>
       </div>
