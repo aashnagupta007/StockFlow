@@ -1,8 +1,54 @@
 import React from "react";
 import {watchlist} from '../data/data';
 import WatchListItem from "./WatchListItem";
+import { PieChart } from "./PieChart";
 
 const WatchList = () => {
+  const labels = watchlist.map((subarray)=> subarray["name"]);
+  const colorPalette = [
+    "#6366F1", "#06B6D4", "#10B981", "#F59E0B", "#EC4899",
+    "#8B5CF6", "#14B8A6", "#F97316", "#3B82F6", "#84CC16",
+    "#E879F9", "#EF4444", "#0EA5E9", "#A855F7", "#D946EF",
+    "#22C55E", "#EAB308", "#FB7185", "#64748B", "#2DD4BF",
+    "#C084FC", "#FB923C", "#4ADE80", "#818CF8", "#F472B6",
+    "#38BDF8", "#A3E635", "#FBBF24", "#E11D48", "#7C3AED"
+  ];
+  const data = {
+    labels,
+    datasets: [
+      {
+        label: 'Price',
+        data: watchlist.map((stock)=> stock.price),
+        /* backgroundColor: [
+          'rgba(255, 99, 132, 0.2)',
+          'rgba(54, 162, 235, 0.2)',
+          'rgba(255, 206, 86, 0.2)',
+          'rgba(75, 192, 192, 0.2)',
+          'rgba(153, 102, 255, 0.2)',
+          'rgba(255, 159, 64, 0.2)'
+        ],
+        borderColor: [
+          'rgba(255, 99, 132, 1)',
+          'rgba(54, 162, 235, 1)',
+          'rgba(255, 206, 86, 1)',
+          'rgba(75, 192, 192, 1)',
+          'rgba(153, 102, 255, 1)',
+          'rgba(255, 159, 64, 1)'
+        ], */
+
+        backgroundColor: watchlist.map(
+          (_, index) => `${colorPalette[index % colorPalette.length]}33`
+        ),
+
+        borderColor: watchlist.map(
+          (_, index) => colorPalette[index % colorPalette.length]
+        ),
+
+        borderWidth: 1
+      }
+    ] 
+  }
+
   return (
     <div className="watchlist-container">
       <div className="search-container">
@@ -23,6 +69,8 @@ const WatchList = () => {
           );
         })}
       </ul>
+
+      <PieChart data={data} />
     </div>
   );
 };
