@@ -32,8 +32,8 @@ export const options = {
   }
 }
 
+/* DATA STRUCTURE
 const labels = ['January', 'February', 'March', 'April', 'May', 'June', 'July']
-
 export const data = {
   labels,
   datasets: [
@@ -55,6 +55,7 @@ export const data = {
     }
   ]
 }
+*/
 
 export function VerticalBarChart({data}) {
   return (
