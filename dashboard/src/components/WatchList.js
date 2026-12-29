@@ -1,4 +1,4 @@
-import React from "react";
+import React, {useState} from "react";
 import {watchlist} from '../data/data';
 import WatchListItem from "./WatchListItem";
 import { PieChart } from "./PieChart";
@@ -49,6 +49,12 @@ const WatchList = () => {
     ] 
   }
 
+  //Search
+  const [searchText, setSearchText] = useState("");
+  const filteredWatchlist = watchlist.filter((stock) =>
+    stock.name.toLowerCase().includes(searchText.toLowerCase())
+  );
+
   return (
     <div className="watchlist-container">
       <div className="search-container">
@@ -58,12 +64,14 @@ const WatchList = () => {
           id="search"
           placeholder="Search eg:infy, bse, nifty fut weekly, gold mcx"
           className="search"
+          value={searchText}
+          onChange={(e) => setSearchText(e.target.value)}
         />
-        <span className="counts"> {watchlist.length} / 50</span>
+        <span className="counts"> {filteredWatchlist.length} / 50</span>
       </div>
 
       <ul className="list">
-        {watchlist.map((stock, index)=> {
+        {filteredWatchlist.map((stock, index)=> {
           return(
             <WatchListItem stock={stock} key={index}/>
           );
