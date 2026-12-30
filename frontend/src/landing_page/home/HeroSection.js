@@ -22,6 +22,7 @@ function HeroSection() {
                 <button
                 className="btn btn-primary m-3 px-4 px-md-5 py-2 mt-2 mx-auto"
                 style={{ maxWidth: "250px" }}
+                onClick={() => window.location.href = "http://localhost:3000/signup"}
                 >
                 Sign Up
                 </button>

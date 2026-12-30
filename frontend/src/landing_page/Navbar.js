@@ -29,9 +29,12 @@ function Navbar() {
         <div className="collapse navbar-collapse" id="navbarSupportedContent">
           <ul className="navbar-nav ms-auto">
             <li className="nav-item">
-              <Link className="nav-link" to="/signup">
+              <button 
+                className="nav-link" 
+                onClick={() => window.location.href = "http://localhost:3000/signup"}
+                >
                 Sign Up
-              </Link>
+              </button>
             </li>
 
             <li className="nav-item">
