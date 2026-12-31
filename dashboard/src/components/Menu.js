@@ -78,15 +78,14 @@ const Menu = () => {
             </Link>
           </li>
           <li>
-            <Link
+            <a
+              href="http://localhost:3001/products"
               style={{ textDecoration: "none" }}
-              to="/apps"
-              onClick={() => handleMenuClick(6)}
             >
-              <p className={selectedMenu === 6 ? activeMenuClass : menuClass}>
+              <p className={menuClass}>
                 Apps
               </p>
-            </Link>
+            </a>
           </li>
         </ul>
         <hr />
